@@ -4,16 +4,34 @@ This Python pipeline turns 20 NVIDIA and partner datasheets into a searchable Ex
 
 ## Run it
 
-Use Python 3.10 or newer. Put the supplied PDFs in a local folder and pass that folder to the script.
+Use Python 3.10 or newer. Put the supplied PDFs in a `datasheets/` folder in the repository root.
 
 ```sh
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python extract_datasheets.py /path/to/datasheets
+python extract_datasheets.py datasheets
 ```
 
 The run writes `output/datasheets.xlsx` and `output/datasheets.txt`. To choose another destination, pass `--output-dir /path/to/results`. Start with the **Summary** sheet and investigate each **CHECK** entry before using the corresponding values. The text report preserves page text outside the tables, including product descriptions, and holds any extracted values too long for Excel.
+
+File names in the Excel catalog link to the source PDFs. To use the links, place the PDFs in a `datasheets/` folder in the repository root.
+
+### Run the tests and source check
+
+```sh
+python -m pip install pytest openpyxl pypdf reportlab pillow
+pytest -q
+python check.py /path/to/datasheets output/datasheets.xlsx
+```
+
+The real-sample test runs only when `SAMPLE_PDF` is set:
+
+```sh
+SAMPLE_PDF=/path/to/Aetina_AIB_MN33_S1_datasheet.pdf pytest -q
+```
+
+Expect **35 passed** with the sample set, or **34 passed and 1 skipped** without it.
 
 ## Workflow
 
@@ -38,7 +56,7 @@ The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI 
 | **All specs** | One row per spec, with file, product, physical PDF page, spec type, attribute, and value. | A reviewer or agent can trace a claim to the exact document page. Source values stay as text, preserving units, wording, and mode qualifiers. |
 | **Comparison** | One row per product PDF and one column per attribute. | A buyer or sales engineer can compare products side by side. Attribute capitalization is grouped for comparison. Conflicting repeats show the values with spec type and page, and identical repeats are recorded in Summary. |
 
-I prioritized exact model and platform, system type, cooling, voltage, operating conditions, and camera connectivity for a factory vision buyer. For example, Ethernet port count and PoE port count are separate because an Ethernet port may carry data without supplying camera power. I kept memory, rated AI performance, and operating mode for compute comparisons. The full spec sheet preserves the rest for lookup questions.
+For a factory vision buyer, the attributes that matter most are exact model and platform, system type, cooling, voltage, operating conditions and camera connectivity. The catalog keeps the datasheets' own attribute names rather than merging them, so Ethernet port count and PoE port count stay separate. An Ethernet port may carry data without powering a camera. The Comparison sheet currently lists attributes in the order they appear in the PDFs; ordering them by buyer priority is one of the changes I'd make (see below).
 
 ## Extraction limits
 
@@ -50,6 +68,6 @@ I prioritized exact model and platform, system type, cooling, voltage, operating
 
 - The Aetina AIB-MN33-S1 sample contains **31 rows on page 1 and 15 on page 2**. Its **70 TOPS** standard rating and **117 TOPS** Super mode rating appear in separate columns. The wrapped vibration value stays on one row.
 - The Vecow EAC-2100 sheet lists **four Ethernet ports and two PoE ports** on page 1. That distinction changes the answer for a buyer who needs to power four cameras directly. The Neousys NRU-120S lists four PoE ports, but its cooling configuration and temperature conditions still need verification before recommending it for a fanless cabinet.
-- The **Comparison** sheet has **77 spec columns** across modules, kits, and partner systems. A future version could keep the raw, sourced rows and add a smaller buyer-facing comparison with an explicit device type, numeric ranges, separate units, and columns for relevant operating modes and conditions. It would also distinguish a published negative from an unverified or inapplicable field.
+- The **Comparison** sheet has **77 spec columns** across modules, kits, and partner systems. A future version could keep the raw, sourced rows and add a smaller buyer-facing comparison with an explicit device type, numeric ranges, separate units, and columns for relevant operating modes and conditions. I would order the columns by buyer priority and distinguish a published negative from an unverified or inapplicable field.
 
-The final bundle passed **34 pytest tests**, including the real Aetina sample. An independent pypdf check could locate all **466 exported rows** in the text of their recorded pages. That check verifies that exported text is present. Expected row counts and source spot checks help detect missing rows or a table included by mistake.
+The final bundle passed **35 pytest tests**, including the real Aetina sample. An independent pypdf check could locate all **466 exported rows** in the text of their recorded pages. That check verifies that exported text is present. Expected row counts and source spot checks help detect missing rows or a table included by mistake.

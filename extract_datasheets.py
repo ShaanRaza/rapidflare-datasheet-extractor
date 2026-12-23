@@ -1,12 +1,14 @@
 """Extract datasheet tables and page text from every PDF in a folder."""
 
 import argparse
+import os
 from collections import defaultdict
 from dataclasses import dataclass, field
 import re
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile
 
 import pdfplumber
 import xlsxwriter
@@ -280,7 +282,28 @@ def excel_value(value):
     return LONG_VALUE_NOTICE if isinstance(value, str) and len(value) > EXCEL_TEXT_LIMIT else value
 
 
-def write_workbook(path, sheets):
+def pdf_link(pdf_folder, output_dir, filename):
+    """Link from the workbook's folder to a PDF, relative where possible."""
+    target = (pdf_folder / filename).resolve()
+    try:
+        return Path(os.path.relpath(target, output_dir.resolve())).as_posix()
+    except ValueError:  # Windows: PDFs are on a different drive
+        return target.as_posix()
+
+
+def use_forward_slashes(path):
+    """XlsxWriter stores linked paths with Windows backslashes; macOS needs "/"."""
+    fixed = path.with_name(path.name + ".tmp")
+    with ZipFile(path) as source, ZipFile(fixed, "w", ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            data = source.read(item)
+            if item.filename.startswith("xl/worksheets/_rels/"):
+                data = re.sub(rb'Target="[^"]*"', lambda match: match[0].replace(b"\\", b"/"), data)
+            target.writestr(item, data)
+    fixed.replace(path)
+
+
+def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
     options = {"strings_to_formulas": False, "strings_to_urls": False, "strings_to_numbers": False}
     with xlsxwriter.Workbook(path, options) as workbook:
         header_format = workbook.add_format({"bold": True, "bg_color": "#DCEAF6"})
@@ -318,6 +341,10 @@ def write_workbook(path, sheets):
                 worksheet.set_column(len(widths), len(headers) - 1, 26, wrap_format)
             for row_number, row in enumerate(rows, 1):
                 worksheet.write_row(row_number, 0, row)
+                # "#" would be read as a position inside the file, so leave those as text.
+                if pdf_folder and "#" not in row[0]:
+                    link = pdf_link(pdf_folder, output_dir or path.parent, row[0])
+                    worksheet.write_url(row_number, 0, f"external:{link}", string=row[0])
 
 
 def write_full_text(path, sheets):
@@ -359,7 +386,8 @@ def main():
     with TemporaryDirectory(dir=args.output_dir) as staging:
         workbook_path = Path(staging) / "datasheets.xlsx"
         text_path = Path(staging) / "datasheets.txt"
-        write_workbook(workbook_path, sheets)
+        write_workbook(workbook_path, sheets, args.pdf_folder, args.output_dir)
+        use_forward_slashes(workbook_path)
         write_full_text(text_path, sheets)
         for path in (workbook_path, text_path):
             path.replace(args.output_dir / path.name)
