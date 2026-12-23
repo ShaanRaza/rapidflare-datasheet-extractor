@@ -58,6 +58,23 @@ The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI 
 
 For a factory vision buyer, the attributes that matter most are exact model and platform, system type, cooling, voltage, operating conditions and camera connectivity. The catalog keeps the datasheets' own attribute names rather than merging them, so Ethernet port count and PoE port count stay separate. An Ethernet port may carry data without powering a camera. The Comparison sheet currently lists attributes in the order they appear in the PDFs; ordering them by buyer priority is one of the changes I'd make (see below).
 
+## Which information matters for the agent, and why
+
+I assumed the agent helps a buyer or sales engineer choose hardware for a factory vision system. I picked information by the question it answers.
+
+| Priority | Information | Why the agent needs it | Stated for (of 20) |
+| --- | --- | --- | --- |
+| 1 | Device type, platform, module family | A bare module and a ready-to-install system are different purchases | Platform and family: 20, device type: 15 |
+| 2 | AI performance, power mode, memory | Whether the models can run. Standard and Super mode TOPS must not be mixed | TOPS: 15, memory: 19 |
+| 3 | Camera connectivity: Ethernet ports, PoE ports and standard, PoE budget, MIPI, GMSL | Whether the cameras can be connected and powered | Ethernet ports: 5, PoE ports: 4 |
+| 4 | Operating temperature and its conditions, cooling, IP rating | Whether it will survive in the cabinet or on the factory floor | Temperature: 6, cooling: 4, IP rating: 2 |
+| 5 | Power input and power envelope | Whether the site's supply can run it | Input: 5, envelope: 14 |
+| 6 | Lifecycle status | The agent should not recommend an end-of-life product without saying so | 5 (3 of them EOL) |
+
+Weight, certifications, shock and vibration ratings and similar details stay in **All specs** for direct lookup, but they are not the first filters.
+
+A missing value means "not stated", not "No". The agent should say it does not know. Deployment details are sparse: many of the 20 are modules or kits, and only a few datasheets state cooling, power input or port counts.
+
 ## Extraction limits
 
 - **Table layout.** The parser expects the supplied bordered, three-column `Spec type | Attribute | Value` tables. A borderless table, a reordered schema, or columns that shift across pages can prevent extraction. The script can recover matching headerless continuations and some merged or split cells. It flags inferred values for review.
