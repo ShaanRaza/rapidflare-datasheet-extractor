@@ -36,14 +36,17 @@ Expect **35 passed** with the sample set, or **34 passed and 1 skipped** without
 ## Workflow
 
 ```mermaid
-flowchart LR
-    A["Folder of datasheet PDFs"] --> B["Python reads each page with pdfplumber"]
-    B --> C["Extract spec tables and source page numbers"]
-    B --> D["Write full page text report"]
-    C --> E["Check table shape, continuations, and duplicates"]
-    E --> F["Write Summary, All specs, and Comparison to Excel"]
-    F --> G["Review row counts and check specs against PDFs"]
-    G --> H["Use the reviewed catalog for product comparison and agent answers"]
+flowchart TD
+    A["Folder of datasheet PDFs"] --> B{"Folder has PDFs?"}
+    B -- No --> X["Stop with an error"]
+    B -- Yes --> C["Read each PDF with pdfplumber"]
+    C --> D["Extract spec rows, page numbers and page text"]
+    D --> E{"Any problem found?"}
+    E -- Yes --> F["Mark the file CHECK"]
+    E -- No --> G["Mark the file OK"]
+    F --> H["Write Excel catalog and text report"]
+    G --> H
+    H --> I["Manual review against the PDFs"]
 ```
 
 The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI model calls. A corrupt file gets its own CHECK entry and the batch keeps going.
