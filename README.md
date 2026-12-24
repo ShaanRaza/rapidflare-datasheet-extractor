@@ -90,7 +90,15 @@ Weight, certifications, shock and vibration ratings and similar details stay in 
 
 A missing value means "not stated", not "No". The agent should say it does not know. Deployment details are sparse: many of the 20 are modules or kits, and only a few datasheets state cooling, power input or port counts.
 
-## Extraction limits
+## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
+
+**Short answer**
+
+- **Where it fell short:** conditions written only in the description, such as Seeed's optional PoE, did not reach the catalog. Device type is missing for 5 partner products.
+- **What would break with a different layout:** borderless tables, reordered or renamed columns, shifting column positions and scanned pages.
+- **Where an LLM would have helped:** mapping unfamiliar headings, finding conditions in the description and suggesting a device type, with a person verifying each suggestion.
+
+**Details**
 
 - **Table layout.** The parser expects the supplied bordered, three-column `Spec type | Attribute | Value` tables. A borderless table, a reordered schema, or columns that shift across pages can prevent extraction. The script can recover matching headerless continuations and some merged or split cells. It flags inferred values for review.
 - **Scans and prose.** Image-only pages need OCR. Some installation qualifiers appear in the description rather than a table cell and are available in the page text report. A blank catalog cell can mean the document omitted the value or the extractor could not establish it.
@@ -118,7 +126,14 @@ A missing value means "not stated", not "No". The agent should say it does not k
   - The source of the answer should be recorded. An unconfirmed type should stay "Not stated" instead of being guessed.
 - **Where an LLM could help.** For unfamiliar layouts, an LLM could propose mappings from vendor-specific headings to standard attributes and surface conditions buried in prose, such as optional PoE, airflow, or power-mode limits. Those proposals would need to be verified against the exact PDF page before use.
 
-## What I found reviewing the catalog
+## What did you notice when you reviewed your own catalog, and what would you change about how it is structured?
+
+**Short answer**
+
+- **What I noticed:** the Comparison sheet is sparse, specs that share a name share a column, and some conditions in the description are missing from the catalog.
+- **What I would change:** split the comparison by device type, name columns with both spec type and attribute, separate numbers from units and mark unknown values clearly.
+
+**Details**
 
 - The Aetina AIB-MN33-S1 sample contains **31 rows on page 1 and 15 on page 2**. Its **70 TOPS** standard rating and **117 TOPS** Super mode rating appear in separate columns. The wrapped vibration value stays on one row.
 - The Vecow EAC-2100 sheet lists **four Ethernet ports and two PoE ports** on page 1. That distinction changes the answer for a buyer who needs to power four cameras directly. The Neousys NRU-120S lists four PoE ports, but its cooling configuration and temperature conditions still need verification before recommending it for a fanless cabinet.
