@@ -67,25 +67,15 @@ These timings cover reading only, not writing the output files, and were measure
 
 ## What is the catalog format you designed, and why did you choose it?
 
-**In plain words**
-
 The catalog is one Excel file with three sheets, and each sheet answers a different question.
 
-| Sheet | Question it answers |
-| --- | --- |
-| **Summary** | Did the run work, and which files need checking? |
-| **All specs** | Where did this fact come from? |
-| **Comparison** | Which product suits the buyer? |
+| Sheet | What it contains | Question it answers |
+| --- | --- | --- |
+| **Summary** | One row per PDF: row count, status and issues | Did the run work, and which files need checking? |
+| **All specs** | One row per spec: file, product, page, spec type, attribute and value | Where did this fact come from? |
+| **Comparison** | One row per product and one column per attribute | Which product suits the buyer? |
 
 I chose this so that a fact can be traced to its page and products can still be compared. Values stay as text, so the script does not change `8 GB` or `-25 °C`.
-
-**Details**
-
-| Sheet | What it contains | Why it exists |
-| --- | --- | --- |
-| **Summary** | One row per PDF with row count, status, and issues. | A reviewer can reconcile the batch and locate files that need attention. |
-| **All specs** | One row per spec, with file, product, physical PDF page, spec type, attribute, and value. | A reviewer or agent can trace a claim to the exact document page. Source values stay as text, preserving units, wording, and mode qualifiers. |
-| **Comparison** | One row per product PDF and one column per attribute. | A buyer or sales engineer can compare products side by side. Attribute capitalization is grouped for comparison. Conflicting repeats show the values with spec type and page, and identical repeats are recorded in Summary. |
 
 ## Which information matters for the agent, and why
 
@@ -106,71 +96,42 @@ A missing value means "not stated", not "No". The agent should say it does not k
 
 ## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
 
-**In plain words**
+**Where it fell short**
 
-My rules work for this datasheet layout. Where it fell short:
+- **Optional features:** the Seeed reComputer Industrial J2012 table says PoE `Yes`, but its description says `PoE opt` (optional). Specs come only from tables, so "optional" was lost. The order configuration should be confirmed before promising PoE.
+- **Device type:** 5 partner products (Aetina, AI Blox, Neousys, Seeed Studio and Vecow) do not state it in their tables.
 
-- **Optional features:** Seeed's table says PoE `Yes`, but its description says optional. Specs come only from tables, so "optional" was lost.
-- **Device type:** 5 partner products do not state it in their tables.
-
-What would break with a new datasheet:
+**What would break with a different layout**
 
 | If a new datasheet... | Then... |
 | --- | --- |
 | Has tables without borders | The script may not find them |
 | Uses different or reordered columns | The table may be skipped |
-| Is a scanned image | There is no text to read |
+| Is a scanned image | There is no text to read without OCR |
 | Uses one name for two different specs | Both land in one column |
 
-An LLM would help with language and variety, for example seeing that `RAM` and `Memory` mean the same thing, or spotting "optional" in a sentence. It would only suggest; a person checks each suggestion against the PDF.
+For example (made-up values), `Max Temp` of `80 °C` under `Thermal` and `70 °C` under `Environmental` share one Comparison cell, showing both with spec type and page. The file is marked CHECK, and **All specs** keeps both rows.
 
-**Details**
+**Where an LLM would have helped**
 
-- **Table layout.** The parser expects the supplied bordered, three-column `Spec type | Attribute | Value` tables. A borderless table, a reordered schema, or columns that shift across pages can prevent extraction. The script can recover matching headerless continuations and some merged or split cells. It flags inferred values for review.
-- **Scans and prose.** Image-only pages need OCR. Some installation qualifiers appear in the description rather than a table cell and are available in the page text report. A blank catalog cell can mean the document omitted the value or the extractor could not establish it.
-- **Comparison columns use only the attribute name.** `Spec type` is not part of the column, so two different specs that share a name, such as a `Max Temp` under both `Thermal` and `Environmental`, land in one column. Neither value is lost: identical values are noted in Summary, and different values are shown with spec type and page and marked CHECK. Columns named by both, such as `Thermal / Max Temp`, would be safer for more varied datasheets.
-
-  For example (made-up values, not from the 20 datasheets), one PDF has these rows:
-
-  | Page | Spec type | Attribute | Value |
-  | --- | --- | --- | --- |
-  | 1 | Thermal | Max Temp | 80 °C |
-  | 2 | Environmental | Max Temp | 70 °C |
-
-  The **Comparison** sheet has a single `Max Temp` column, so both go into one cell:
-
-  | Product | Max Temp |
-  | --- | --- |
-  | Product A | 80 °C [Thermal, p. 1]<br>70 °C [Environmental, p. 2] |
-
-  The file is marked CHECK, and **All specs** keeps both rows. A person has to decide whether these are the same limit or two different ones.
-
-- **The Comparison sheet is sparse.** It has 77 columns for 20 products, and only about 30% of cells are filled, because modules, kits and partner systems describe different things. A future version could split it by `Device Type`: modules and kits (15 products, 29 columns, 55% filled) and products with no stated type (5 products, 61 columns, 74% filled). This has not been built.
-- **Device type is missing for the 5 partner products** (Aetina, AI Blox, Neousys, Seeed Studio and Vecow), so the catalog alone does not say what kind of product each one is. This is where an LLM or a person is needed:
-  - An LLM could read the datasheet's description, suggest a device type and quote the sentence it relied on. For example, the Aetina datasheet has no `Device Type` row, but its description calls it a carrier board plus Jetson Orin NX platform.
-  - A person should confirm the suggestion. If the PDF is unclear, they should check the manufacturer's product page, then ask an engineer or the vendor.
-  - The source of the answer should be recorded. An unconfirmed type should stay "Not stated" instead of being guessed.
-- **Where an LLM could help.** For unfamiliar layouts, an LLM could propose mappings from vendor-specific headings to standard attributes and surface conditions buried in prose, such as optional PoE, airflow, or power-mode limits. Those proposals would need to be verified against the exact PDF page before use.
+An LLM could map unfamiliar headings (`RAM` to `Memory`), spot words such as "optional" in a description and suggest a missing device type, quoting the sentence it relied on. For example, the Aetina description calls it a carrier board plus Jetson Orin NX platform. It would only suggest: a person checks each suggestion against the PDF, then the manufacturer's page or an engineer. The Neousys NRU-120S description only lists test references, so it could not settle that product's type.
 
 ## What did you notice when you reviewed your own catalog, and what would you change about how it is structured?
 
-**In plain words**
-
 The data is traceable, but the comparison is hard to read. These changes are ideas that I have not built yet.
 
-| What I noticed | What it means | What I would change |
-| --- | --- | --- |
-| Sparse comparison | About 70% of cells are blank | Split modules and kits from the other products |
-| Shared columns | Same name, possibly different meaning | Name columns like `Thermal / Max Temp` |
-| Numbers stored with units | `8 GB` is text, so sorting and filtering are unreliable | Store `8` and `GB` separately |
-| Unclear blanks | A blank could be read as "No" | Write "Not stated" |
+| What I noticed | What I would change |
+| --- | --- |
+| Only about 30% of the cells in 77 comparison columns are filled | Split by `Device Type`: modules and kits (15 products, 29 columns, 55% filled) and no stated type (5 products, 61 columns, 74% filled) |
+| Specs with the same name share a column | Name columns like `Thermal / Max Temp` |
+| Numbers are stored with units, so sorting and filtering are unreliable | Store `8` and `GB` separately |
+| A blank could be read as "No" | Write "Not stated" |
+| Columns follow the order found in the PDFs | Order them by buyer priority |
 
-**Details**
+Details worth keeping in view:
 
-- The Aetina AIB-MN33-S1 sample contains **31 rows on page 1 and 15 on page 2**. Its **70 TOPS** standard rating and **117 TOPS** Super mode rating appear in separate columns. The wrapped vibration value stays on one row.
-- The Vecow EAC-2100 sheet lists **four Ethernet ports and two PoE ports** on page 1. That distinction changes the answer for a buyer who needs to power four cameras directly. The Neousys NRU-120S lists four PoE ports, but its cooling configuration and temperature conditions still need verification before recommending it for a fanless cabinet.
-- The **Comparison** sheet has **77 spec columns** across modules, kits, and partner systems. A future version could keep the raw, sourced rows and add a smaller buyer-facing comparison with an explicit device type, numeric ranges, separate units, and columns for relevant operating modes and conditions. I would order the columns by buyer priority and distinguish a published negative from an unverified or inapplicable field.
-- **Optional PoE is lost in the Seeed reComputer Industrial J2012 entry.** The table says PoE `Yes` (1 port, 802.3af), but the description above the table says `PoE opt`, meaning optional. The extractor takes specs from tables only, so the catalog does not carry that condition. An agent should not promise PoE from the catalog alone; the order configuration should be confirmed with Seeed or an engineer.
-- **A description does not always identify the product.** Among the 5 partner products with no `Device Type`, the Neousys NRU-120S description only lists compliance and environmental test references. An LLM reading that description could not determine the product type, so a person would need to check the manufacturer's page or ask an engineer.
+- The Aetina AIB-MN33-S1 gives **31 rows on page 1 and 15 on page 2**, with **70 TOPS** (standard) and **117 TOPS** (Super mode) in separate columns.
+- The Vecow EAC-2100 has **four Ethernet ports but only two PoE ports**, which matters to a buyer powering four cameras.
+- The Neousys NRU-120S has four PoE ports, but its cooling and temperature conditions need checking before recommending it for a fanless cabinet.
 
 The final bundle passed **35 pytest tests**, including the real Aetina sample. An independent pypdf check could locate all **466 exported rows** in the text of their recorded pages. That check verifies that exported text is present. Expected row counts and source spot checks help detect missing rows or a table included by mistake.
