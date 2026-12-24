@@ -97,6 +97,11 @@ A missing value means "not stated", not "No". The agent should say it does not k
 
   The file is marked CHECK, and **All specs** keeps both rows. A person has to decide whether these are the same limit or two different ones.
 
+- **The Comparison sheet is sparse.** It has 77 columns for 20 products, and only about 30% of cells are filled, because modules, kits and partner systems describe different things. A future version could split it by `Device Type`: modules and kits (15 products, 29 columns, 55% filled) and products with no stated type (5 products, 61 columns, 74% filled). This has not been built.
+- **Device type is missing for the 5 partner products** (Aetina, AI Blox, Neousys, Seeed Studio and Vecow), so the catalog alone does not say what kind of product each one is. This is where an LLM or a person is needed:
+  - An LLM could read the datasheet's description, suggest a device type and quote the sentence it relied on. For example, the Aetina datasheet has no `Device Type` row, but its description calls it a carrier board plus Jetson Orin NX platform.
+  - A person should confirm the suggestion. If the PDF is unclear, they should check the manufacturer's product page, then ask an engineer or the vendor.
+  - The source of the answer should be recorded. An unconfirmed type should stay "Not stated" instead of being guessed.
 - **Where an LLM could help.** For unfamiliar layouts, an LLM could propose mappings from vendor-specific headings to standard attributes and surface conditions buried in prose, such as optional PoE, airflow, or power-mode limits. Those proposals would need to be verified against the exact PDF page before use.
 
 ## What I found reviewing the catalog
