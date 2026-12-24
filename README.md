@@ -81,6 +81,22 @@ A missing value means "not stated", not "No". The agent should say it does not k
 - **Table layout.** The parser expects the supplied bordered, three-column `Spec type | Attribute | Value` tables. A borderless table, a reordered schema, or columns that shift across pages can prevent extraction. The script can recover matching headerless continuations and some merged or split cells. It flags inferred values for review.
 - **Scans and prose.** Image-only pages need OCR. Some installation qualifiers appear in the description rather than a table cell and are available in the page text report. A blank catalog cell can mean the document omitted the value or the extractor could not establish it.
 - **Comparison columns use only the attribute name.** `Spec type` is not part of the column, so two different specs that share a name, such as a `Max Temp` under both `Thermal` and `Environmental`, land in one column. Neither value is lost: identical values are noted in Summary, and different values are shown with spec type and page and marked CHECK. Columns named by both, such as `Thermal / Max Temp`, would be safer for more varied datasheets.
+
+  For example (made-up values, not from the 20 datasheets), one PDF has these rows:
+
+  | Page | Spec type | Attribute | Value |
+  | --- | --- | --- | --- |
+  | 1 | Thermal | Max Temp | 80 °C |
+  | 2 | Environmental | Max Temp | 70 °C |
+
+  The **Comparison** sheet has a single `Max Temp` column, so both go into one cell:
+
+  | Product | Max Temp |
+  | --- | --- |
+  | Product A | 80 °C [Thermal, p. 1]<br>70 °C [Environmental, p. 2] |
+
+  The file is marked CHECK, and **All specs** keeps both rows. A person has to decide whether these are the same limit or two different ones.
+
 - **Where an LLM could help.** For unfamiliar layouts, an LLM could propose mappings from vendor-specific headings to standard attributes and surface conditions buried in prose, such as optional PoE, airflow, or power-mode limits. Those proposals would need to be verified against the exact PDF page before use.
 
 ## What I found reviewing the catalog
