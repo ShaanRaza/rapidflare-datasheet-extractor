@@ -65,7 +65,14 @@ I compared three ways of reading the 20 datasheets, with three runs of each:
 
 These timings cover reading only, not writing the output files, and were measured on a 2-core Linux machine, so other computers will differ. PDF parsing here is CPU-bound, and in standard Python the Global Interpreter Lock lets only one thread run Python code at a time, so threads did not help. Processes can run on separate cores, which is why the script uses them. Threads would suit work that mostly waits, such as downloading files or calling an API.
 
-## Catalog format and why I chose it
+## What is the catalog format you designed, and why did you choose it?
+
+**Short answer**
+
+- **Format:** one Excel workbook with three sheets: **Summary**, **All specs** and **Comparison**.
+- **Why:** every spec can be traced to its PDF and page, products can be compared side by side, and files that need checking are easy to find.
+
+**Details**
 
 | Sheet | What it contains | Why it exists |
 | --- | --- | --- |
