@@ -39,9 +39,9 @@ Expect **35 passed** with the sample set, or **34 passed and 1 skipped** without
 flowchart TD
     A["Folder of datasheet PDFs"] --> B{"Folder has PDFs?"}
     B -- No --> X["Stop with an error"]
-    B -- Yes --> C["Read each PDF with pdfplumber"]
+    B -- Yes --> C["Read up to 4 PDFs in parallel with pdfplumber"]
     C --> D["Extract spec rows, page numbers and page text"]
-    D --> E{"Any problem found?"}
+    D --> E{"Problems or duplicates in this PDF?"}
     E -- Yes --> F["Mark the file CHECK"]
     E -- No --> G["Mark the file OK"]
     F --> H["Write Excel catalog and text report"]
@@ -50,6 +50,8 @@ flowchart TD
 ```
 
 The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI model calls. A corrupt file gets its own CHECK entry and the batch keeps going.
+
+Each PDF is independent, so separate worker processes read and check up to 4 at once, limited by the CPU cores and the number of files. The Excel catalog and text report are written only after every PDF has been read, and results stay in file name order.
 
 ## Catalog format and why I chose it
 

@@ -3,6 +3,7 @@
 import argparse
 import os
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 import re
 from pathlib import Path
@@ -381,7 +382,10 @@ def main():
     if not paths:
         parser.error(f"No PDFs found in {args.pdf_folder}")
 
-    sheets = [read_datasheet(path) for path in paths]
+    # Each PDF is independent, so read several at once. map() keeps the file order.
+    workers = min(4, os.cpu_count() or 1, len(paths))
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        sheets = list(pool.map(read_datasheet, paths))
     args.output_dir.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=args.output_dir) as staging:
         workbook_path = Path(staging) / "datasheets.xlsx"
