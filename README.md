@@ -15,14 +15,14 @@ python extract_datasheets.py datasheets
 
 The run writes `output/datasheets.xlsx` and `output/datasheets.txt`. To choose another destination, pass `--output-dir /path/to/results`. Start with the **Summary** sheet and investigate each **CHECK** entry before using the corresponding values. The text report preserves page text outside the tables, including product descriptions, and holds any extracted values too long for Excel.
 
-File names in the Excel catalog link to the source PDFs. To use the links, place the PDFs in a `datasheets/` folder in the repository root.
+File names in the Excel catalog link to the source PDFs. The links work when the PDFs are in the `datasheets/` folder.
 
 ### Run the tests and source check
 
 ```sh
 python -m pip install pytest openpyxl pypdf reportlab pillow
 pytest -q
-python check.py /path/to/datasheets output/datasheets.xlsx
+python check.py datasheets output/datasheets.xlsx
 ```
 
 The real-sample test runs only when `SAMPLE_PDF` is set:
@@ -58,8 +58,6 @@ The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI 
 | **Summary** | One row per PDF with row count, status, and issues. | A reviewer can reconcile the batch and locate files that need attention. |
 | **All specs** | One row per spec, with file, product, physical PDF page, spec type, attribute, and value. | A reviewer or agent can trace a claim to the exact document page. Source values stay as text, preserving units, wording, and mode qualifiers. |
 | **Comparison** | One row per product PDF and one column per attribute. | A buyer or sales engineer can compare products side by side. Attribute capitalization is grouped for comparison. Conflicting repeats show the values with spec type and page, and identical repeats are recorded in Summary. |
-
-For a factory vision buyer, the attributes that matter most are exact model and platform, system type, cooling, voltage, operating conditions and camera connectivity. The catalog keeps the datasheets' own attribute names rather than merging them, so Ethernet port count and PoE port count stay separate. An Ethernet port may carry data without powering a camera. The Comparison sheet currently lists attributes in the order they appear in the PDFs; ordering them by buyer priority is one of the changes I'd make (see below).
 
 ## Which information matters for the agent, and why
 
