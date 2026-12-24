@@ -53,6 +53,18 @@ The PDF-to-Excel pipeline uses deterministic rules and makes no LLM or other AI 
 
 Each PDF is independent, so separate worker processes read and check up to 4 at once, limited by the CPU cores and the number of files. The Excel catalog and text report are written only after every PDF has been read, and results stay in file name order.
 
+### Why processes and not threads
+
+I compared three ways of reading the 20 datasheets, with three runs of each:
+
+| Method | Time to read all 20 PDFs | Results |
+| --- | --- | --- |
+| One at a time | about 0.80 s | Baseline |
+| 2 threads | 0.90 s | Same as baseline |
+| 2 processes | 0.51 s | Same as baseline |
+
+These timings cover reading only, not writing the output files, and were measured on a 2-core Linux machine, so other computers will differ. PDF parsing here is CPU-bound, and in standard Python the Global Interpreter Lock lets only one thread run Python code at a time, so threads did not help. Processes can run on separate cores, which is why the script uses them. Threads would suit work that mostly waits, such as downloading files or calling an API.
+
 ## Catalog format and why I chose it
 
 | Sheet | What it contains | Why it exists |
