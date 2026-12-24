@@ -67,10 +67,17 @@ These timings cover reading only, not writing the output files, and were measure
 
 ## What is the catalog format you designed, and why did you choose it?
 
-**Short answer**
+**In plain words**
 
-- **Format:** one Excel workbook with three sheets: **Summary**, **All specs** and **Comparison**.
-- **Why:** every spec can be traced to its PDF and page, products can be compared side by side, and files that need checking are easy to find.
+The catalog is one Excel file with three sheets, and each sheet answers a different question.
+
+| Sheet | Question it answers |
+| --- | --- |
+| **Summary** | Did the run work, and which files need checking? |
+| **All specs** | Where did this fact come from? |
+| **Comparison** | Which product suits the buyer? |
+
+I chose this so that a fact can be traced to its page and products can still be compared. Values stay as text, so the script does not change `8 GB` or `-25 °C`.
 
 **Details**
 
@@ -99,11 +106,23 @@ A missing value means "not stated", not "No". The agent should say it does not k
 
 ## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
 
-**Short answer**
+**In plain words**
 
-- **Where it fell short:** conditions written only in the description, such as Seeed's optional PoE, did not reach the catalog. Device type is missing for 5 partner products.
-- **What would break with a different layout:** borderless tables, reordered or renamed columns, shifting column positions and scanned pages.
-- **Where an LLM would have helped:** mapping unfamiliar headings, finding conditions in the description and suggesting a device type, with a person verifying each suggestion.
+My rules work for this datasheet layout. Where it fell short:
+
+- **Optional features:** Seeed's table says PoE `Yes`, but its description says optional. Specs come only from tables, so "optional" was lost.
+- **Device type:** 5 partner products do not state it in their tables.
+
+What would break with a new datasheet:
+
+| If a new datasheet... | Then... |
+| --- | --- |
+| Has tables without borders | The script may not find them |
+| Uses different or reordered columns | The table may be skipped |
+| Is a scanned image | There is no text to read |
+| Uses one name for two different specs | Both land in one column |
+
+An LLM would help with language and variety, for example seeing that `RAM` and `Memory` mean the same thing, or spotting "optional" in a sentence. It would only suggest; a person checks each suggestion against the PDF.
 
 **Details**
 
@@ -135,10 +154,16 @@ A missing value means "not stated", not "No". The agent should say it does not k
 
 ## What did you notice when you reviewed your own catalog, and what would you change about how it is structured?
 
-**Short answer**
+**In plain words**
 
-- **What I noticed:** the Comparison sheet is sparse, specs that share a name share a column, and some conditions in the description are missing from the catalog.
-- **What I would change:** split the comparison by device type, name columns with both spec type and attribute, separate numbers from units and mark unknown values clearly.
+The data is traceable, but the comparison is hard to read. These changes are ideas that I have not built yet.
+
+| What I noticed | What it means | What I would change |
+| --- | --- | --- |
+| Sparse comparison | About 70% of cells are blank | Split modules and kits from the other products |
+| Shared columns | Same name, possibly different meaning | Name columns like `Thermal / Max Temp` |
+| Numbers stored with units | `8 GB` is text, so sorting and filtering are unreliable | Store `8` and `GB` separately |
+| Unclear blanks | A blank could be read as "No" | Write "Not stated" |
 
 **Details**
 
