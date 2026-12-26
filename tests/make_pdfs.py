@@ -1,4 +1,4 @@
-"""Generate edge-case datasheet PDFs.  Usage: python make_pdfs.py [folder]"""
+"""Generate edge-case datasheet PDFs.  Usage: python tests/make_pdfs.py [folder]"""
 import sys
 from pathlib import Path
 

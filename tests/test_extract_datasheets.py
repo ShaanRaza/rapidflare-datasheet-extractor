@@ -14,9 +14,9 @@ import pytest
 from reportlab.platypus import Paragraph
 
 import extract_datasheets as ed
-import make_pdfs as pdfs
+from . import make_pdfs as pdfs
 
-SCRIPT = Path(__file__).with_name("extract_datasheets.py")
+SCRIPT = Path(__file__).resolve().parents[1] / "extract_datasheets.py"
 
 
 def gap(reason):

@@ -24,7 +24,7 @@ Each populated Comparison spec links to its PDF with the page and table-row posi
 ```sh
 python -m pip install pytest openpyxl pypdf reportlab pillow
 pytest -q
-python check.py datasheets output/datasheets.xlsx
+python tests/check.py datasheets output/datasheets.xlsx
 ```
 
 The real-sample test runs only when `SAMPLE_PDF` is set:
@@ -168,7 +168,7 @@ The final bundle passed **36 pytest tests**, including the real Aetina sample an
 
 ## Part II · ChatGPT demo
 
-- [Demo setup and pinned catalog](ChatGPT%20demo%20setup.md)
-- [Five-query run plan](ChatGPT%20query%20run%20plan.md)
-- [Original answers, reruns, and review outcomes](ChatGPT%20query%20results.md)
-- [Part II Demo Pack PDF](Part%20II%20Demo%20Pack.pdf) and [editable Markdown](Part%20II%20Demo%20Pack.md)
+- [Demo setup and pinned catalog](demo/ChatGPT%20demo%20setup.md)
+- [Five-query run plan](demo/ChatGPT%20query%20run%20plan.md)
+- [Original answers, reruns, and review outcomes](demo/ChatGPT%20query%20results.md)
+- [Part II Demo Pack PDF](demo/Part%20II%20Demo%20Pack.pdf) and [editable Markdown](demo/Part%20II%20Demo%20Pack.md)

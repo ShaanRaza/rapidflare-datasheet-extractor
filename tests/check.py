@@ -1,6 +1,6 @@
 """Independent check of the All specs sheet against the PDFs, using pypdf.
 
-Usage: python check.py <pdf_folder> <datasheets.xlsx>
+Usage: python tests/check.py <pdf_folder> <datasheets.xlsx>
 Writes review.csv: rows whose spec type + attribute + value could not be found,
 together with the page text, ready for a human (or LLM) to judge.
 It checks that extracted rows exist in the PDF. It cannot find missed rows.
