@@ -110,17 +110,23 @@ def test_comparison_exports_only_selected_columns_in_buyer_order(tmp_path):
     sheet = ed.Datasheet("a.pdf", "A", [
         ed.Spec(1, "Mechanical", "Weight", "164 g"),
         ed.Spec(1, "I/O", "POE", "Yes"),
-        ed.Spec(2, "Performance", "Max AI Performance, Super mode (TOPS)", "117 TOPS"),
+        ed.Spec(2, "Performance", "Max AI Performance, Super mode (TOPS)", "117 TOPS", top=276),
         ed.Spec(2, "Performance", "Max AI Performance (TOPS)", "70 TOPS"),
         ed.Spec(2, "Power", "Power Envelope, Super mode", "7–25 W"),
     ], pages=[(1, "2x RJ45 (PoE opt)")])
     ed.compare_specs(sheet)
     path = tmp_path / "catalog.xlsx"
-    ed.write_workbook(path, [sheet])
+    ed.write_workbook(path, [sheet], pdf_folder=tmp_path)
+    ed.use_forward_slashes(path)
 
-    book = openpyxl.load_workbook(path, read_only=True)
+    book = openpyxl.load_workbook(path)
     try:
-        headers, row = book["Comparison"].values
+        groups, headers, row = book["Comparison"].values
+        assert tuple(group for group in groups if group) == (
+            "Cabinet priorities · 24 V · 4 PoE cameras · 55 °C\nMust-have    Shortlist    Lookup",
+            "1. Product identity", "2. Compute", "3. Camera connectivity",
+            "4. Installation and thermal", "5. Power", "6. Software and sourcing", "7. Physical fit",
+        )
         assert headers == (
             "File name", "Product name", "Manufacturer", "Device Type", "Compute Platforms",
             "Compute Module Families", "Compute Modules", "Memory", "Max AI Performance (TOPS)",
@@ -140,6 +146,19 @@ def test_comparison_exports_only_selected_columns_in_buyer_order(tmp_path):
         assert [(row[4], row[5]) for row in list(book["All specs"].values)[1:]] == [
             (spec.attribute, spec.value) for spec in sheet.specs
         ]
+        comparison = book["Comparison"]
+        assert comparison.freeze_panes == "C3"
+        assert comparison.auto_filter.ref == "A2:AK3"
+        assert [comparison[cell].fill.fgColor.rgb for cell in ("D2", "H2", "G2")] == [
+            "FFFFE09A", "FFDCECFB", "FFE8ECF1",
+        ]
+        assert comparison["D3"].hyperlink is None
+        link = comparison["K3"].hyperlink
+        assert link.target == "a.pdf#page=2&zoom=125,0,272"
+        assert link.tooltip == "All specs: F4 (p. 2)"
+        assert comparison["I3"].hyperlink.target == "a.pdf#page=2"
+        assert book["All specs"]["A4"].hyperlink.target == "a.pdf"
+        assert book["All specs"]["F4"].hyperlink is None
     finally:
         book.close()
 
@@ -255,6 +274,6 @@ def test_file_names_link_to_pdfs(tmp_path):
     assert run(folder, out).returncode == 0
     book = openpyxl.load_workbook(out / "datasheets.xlsx")
     for sheet in book:
-        cell = sheet["A2"]
+        cell = sheet["A3" if sheet.title == "Comparison" else "A2"]
         assert cell.value == "my sheet.pdf"
         assert (out / cell.hyperlink.target.replace("%20", " ")).resolve() == (folder / "my sheet.pdf").resolve()

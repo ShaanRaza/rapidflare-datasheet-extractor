@@ -17,6 +17,8 @@ The run writes `output/datasheets.xlsx` and `output/datasheets.txt`. To choose a
 
 File names in the Excel catalog link to the source PDFs. The links work when the PDFs are in the `datasheets/` folder.
 
+Each populated Comparison spec links to its PDF with the page and table-row position in the link. The hyperlink tooltip identifies the exact value cell in All specs. If multiple source rows contribute to one Comparison cell, the link opens the first and the tooltip lists the source cells. Excel and the PDF viewer must honor the PDF page and zoom parameters for the row jump to work.
+
 ### Run the tests and source check
 
 ```sh
@@ -87,6 +89,10 @@ The catalog is one Excel file with three sheets, and each sheet answers a differ
 | **Comparison** | 20 product rows and 37 columns: File name, Product name, and 35 selected attributes in buyer priority order | Which product suits the buyer? |
 
 Comparison puts the fields that drive a buying decision together so buyers can screen products without scrolling through lookup-only attributes. All specs retains the full source record. Values stay as text, including units, performance basis, operating modes, and conditions.
+
+The numbered band at the top of Comparison shows the seven field groups in priority order. The field names and filters are on the next row. Both header rows and the product reference columns stay visible while scrolling.
+
+The cabinet legend marks amber **Must-have** fields for screening, blue **Shortlist** fields for comparing eligible products, and gray **Lookup** fields for specific follow-up questions. These roles apply to the 24 V, four-camera, 55 °C cabinet example. A blank must-have field needs verification before a product can qualify.
 
 ## Which information matters for the agent, and why
 

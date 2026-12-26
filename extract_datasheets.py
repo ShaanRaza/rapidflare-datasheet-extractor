@@ -4,11 +4,12 @@ import argparse
 import os
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 import re
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
+from urllib.parse import quote
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pdfplumber
@@ -16,18 +17,31 @@ import xlsxwriter
 
 
 TABLE_HEADER = ("spec type", "attribute", "value")
-COMPARISON_ATTRIBUTES = (
-    "Manufacturer", "Device Type", "Compute Platforms", "Compute Module Families", "Compute Modules",
-    "Memory", "Max AI Performance (TOPS)", "AI Performance Basis", "Max AI Performance, Super mode (TOPS)",
-    "Max FP4 AI Performance (TFLOPS)", "Max FP32 TFLOPS", "Max FP32 TFLOPS, Super mode",
-    "Ethernet Ports", "PoE", "PoE Port Count", "PoE Standard", "PoE Total Power Budget (W)",
-    "MIPI Camera Inputs", "GMSL Camera Inputs",
-    "Cooling", "Min Operating Temp (device)", "Max Operating Temp (device)", "Operating Temp Condition",
-    "IP Rating", "Module Max TTP Temperature", "Module Max Junction Temperature",
-    "Power Input", "Max Power Consumption", "Power Envelope", "Power Envelope, Super mode",
-    "SDK Support", "Lifecycle Status",
-    "Form Factor", "Dimensions", "Mounting Type",
+COMPARISON_GROUPS = (
+    ("Product identity", ("Manufacturer", "Device Type", "Compute Platforms", "Compute Module Families",
+                          "Compute Modules")),
+    ("Compute", ("Memory", "Max AI Performance (TOPS)", "AI Performance Basis",
+                 "Max AI Performance, Super mode (TOPS)", "Max FP4 AI Performance (TFLOPS)",
+                 "Max FP32 TFLOPS", "Max FP32 TFLOPS, Super mode")),
+    ("Camera connectivity", ("Ethernet Ports", "PoE", "PoE Port Count", "PoE Standard",
+                             "PoE Total Power Budget (W)", "MIPI Camera Inputs", "GMSL Camera Inputs")),
+    ("Installation and thermal", ("Cooling", "Min Operating Temp (device)", "Max Operating Temp (device)",
+                                   "Operating Temp Condition", "IP Rating", "Module Max TTP Temperature",
+                                   "Module Max Junction Temperature")),
+    ("Power", ("Power Input", "Max Power Consumption", "Power Envelope", "Power Envelope, Super mode")),
+    ("Software and sourcing", ("SDK Support", "Lifecycle Status")),
+    ("Physical fit", ("Form Factor", "Dimensions", "Mounting Type")),
 )
+COMPARISON_ATTRIBUTES = tuple(attribute for _, attributes in COMPARISON_GROUPS for attribute in attributes)
+CABINET_MUST_HAVE = {
+    "Device Type", "Compute Platforms", "Cooling", "Power Input", "Ethernet Ports", "PoE",
+    "PoE Port Count", "PoE Standard", "PoE Total Power Budget (W)", "Min Operating Temp (device)",
+    "Max Operating Temp (device)", "Operating Temp Condition",
+}
+CABINET_LOOKUP = {
+    "Manufacturer", "Compute Modules", "Max FP32 TFLOPS", "Max FP32 TFLOPS, Super mode",
+    "MIPI Camera Inputs", "GMSL Camera Inputs", "Module Max TTP Temperature", "Module Max Junction Temperature",
+}
 EXCEL_TEXT_LIMIT = 32_767
 LONG_VALUE_NOTICE = "[Value exceeds Excel cell limit. See datasheets.txt for the full value.]"
 
@@ -38,6 +52,7 @@ class Spec:
     spec_type: str
     attribute: str
     value: str
+    top: float | None = field(default=None, compare=False)
 
 
 @dataclass
@@ -200,8 +215,7 @@ def read_tables(page, number, sheet, previous_page_ended_with_specs):
             if (number > 1 and table_number == 1 and is_first and not spec_type and not attribute
                     and value and sheet.specs and sheet.specs[-1].page == number - 1):
                 previous = sheet.specs.pop()
-                sheet.specs.append(Spec(previous.page, previous.spec_type, previous.attribute,
-                                        f"{previous.value} {value}".strip()))
+                sheet.specs.append(replace(previous, value=f"{previous.value} {value}".strip()))
                 sheet.issues.append(f"{location}: value joined to {previous.attribute!r} "
                                     f"from page {previous.page}; verify")
                 continue
@@ -217,7 +231,7 @@ def read_tables(page, number, sheet, previous_page_ended_with_specs):
                 sheet.issues.append(f"{location}: blank {', '.join(blank_columns)}")
             if len(value) > EXCEL_TEXT_LIMIT:
                 sheet.issues.append(f"{location}: {attribute!r} exceeds Excel cell limit; see datasheets.txt")
-            sheet.specs.append(Spec(number, spec_type, attribute, value))
+            sheet.specs.append(Spec(number, spec_type, attribute, value, table.rows[row_number - 1].bbox[1]))
     return spec_table_top, ends_with_specs
 
 
@@ -305,13 +319,32 @@ def pdf_link(pdf_folder, output_dir, filename):
 
 
 def use_forward_slashes(path):
-    """XlsxWriter stores linked paths with Windows backslashes; macOS needs "/"."""
+    """Normalize file links and keep PDF fragments in the external URI."""
     fixed = path.with_name(path.name + ".tmp")
     with ZipFile(path) as source, ZipFile(fixed, "w", ZIP_DEFLATED) as target:
+        comparison = "xl/worksheets/sheet3.xml"
+        fragments = {}
+
+        def collect_fragment(match):
+            fragments[match[2]] = match[3]
+            return match[1]
+
+        # XlsxWriter puts file fragments in the worksheet's location attribute.
+        # PDF viewers need those parameters in the external URI instead.
+        comparison_xml = re.sub(
+            rb'(<hyperlink\b[^>]* r:id="(rId\d+)") location="(page=[^"<>]+)"',
+            collect_fragment, source.read(comparison),
+        )
         for item in source.infolist():
-            data = source.read(item)
+            data = comparison_xml if item.filename == comparison else source.read(item)
             if item.filename.startswith("xl/worksheets/_rels/"):
                 data = re.sub(rb'Target="[^"]*"', lambda match: match[0].replace(b"\\", b"/"), data)
+                if item.filename == "xl/worksheets/_rels/sheet3.xml.rels":
+                    data = re.sub(
+                        rb'(<Relationship Id="(rId\d+)"[^>]*? Target="[^"]*)"',
+                        lambda match: match[1] + (b"#" + fragments[match[2]] if match[2] in fragments else b"") + b'"',
+                        data,
+                    )
             target.writestr(item, data)
     fixed.replace(path)
 
@@ -320,6 +353,25 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
     options = {"strings_to_formulas": False, "strings_to_urls": False, "strings_to_numbers": False}
     with xlsxwriter.Workbook(path, options) as workbook:
         header_format = workbook.add_format({"bold": True, "bg_color": "#DCEAF6"})
+        comparison_header = workbook.add_format({"bold": True, "bg_color": "#DCEAF6", "text_wrap": True,
+                                                 "valign": "vcenter"})
+        priority_colors = {
+            "Must-have": ("#FFE09A", "#7A3D00"),
+            "Shortlist": ("#DCECFB", "#174B91"),
+            "Lookup": ("#E8ECF1", "#485569"),
+        }
+        priority_headers = {
+            role: workbook.add_format({"bold": True, "bg_color": fill, "font_color": ink,
+                                       "text_wrap": True, "valign": "vcenter"})
+            for role, (fill, ink) in priority_colors.items()
+        }
+        legend_labels = {role: workbook.add_format({"bold": True, "font_color": ink})
+                         for role, (_, ink) in priority_colors.items()}
+        legend_format = workbook.add_format({"bg_color": "#F3F6F9", "text_wrap": True,
+                                             "valign": "vcenter", "indent": 1})
+        group_formats = [workbook.add_format({"bold": True, "font_color": "#FFFFFF", "bg_color": color,
+                                             "valign": "vcenter", "indent": 1})
+                         for color in ("#17324A", "#17645E")]
         wrap_format = workbook.add_format({"text_wrap": True, "valign": "top"})
         attribute_keys = tuple(attribute.casefold() for attribute in COMPARISON_ATTRIBUTES)
         all_rows = [
@@ -327,6 +379,8 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
             for sheet in sheets for spec in sheet.specs
         ]
         comparison_rows = []
+        comparison_sources = []
+        first_source_row = 2
         for sheet in sheets:
             values = {attribute.casefold(): excel_value(value) for attribute, value in sheet.comparison.items()}
             if values.get("poe", "").casefold() == "yes":
@@ -336,6 +390,11 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
                         values["poe"] += f" (optional, p. {page})"
                         break
             comparison_rows.append((sheet.filename, sheet.product, *(values.get(key) for key in attribute_keys)))
+            sources = defaultdict(list)
+            for source_row, spec in enumerate(sheet.specs, first_source_row):
+                sources[spec.attribute.casefold()].append((source_row, spec))
+            comparison_sources.append(sources)
+            first_source_row += len(sheet.specs)
         summary_rows = [
             (sheet.filename, len(sheet.specs), "CHECK" if sheet.issues else "OK", "\n".join(sheet.issues))
             for sheet in sheets
@@ -344,19 +403,65 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
             ("Summary", ("File name", "Row count", "Status", "Issues"), summary_rows, (53, 13, 13, 85), 3),
             ("All specs", ("File name", "Product name", "Page", "Spec type", "Attribute", "Value"),
              all_rows, (53, 36, 9, 18, 40, 72), 5),
-            ("Comparison", ("File name", "Product name", *COMPARISON_ATTRIBUTES), comparison_rows, (53, 36), 2),
+            ("Comparison", ("File name", "Product name", *COMPARISON_ATTRIBUTES), comparison_rows, (40, 30), 2),
         )
         for name, headers, rows, widths, wrap_from in tables:
             worksheet = workbook.add_worksheet(name)
-            worksheet.write_row(0, 0, headers, header_format)
-            worksheet.freeze_panes(1, 2 if name == "Comparison" else 0)
-            worksheet.autofilter(0, 0, len(rows), len(headers) - 1)
+            header_row = 0
+            if name == "Comparison":
+                header_row = 1
+                worksheet.activate()
+                worksheet.set_zoom(85)
+                worksheet.set_row(0, 36)
+                worksheet.set_row(1, 33)
+                worksheet.merge_range(0, 0, 0, 1, "", legend_format)
+                worksheet.write_rich_string(
+                    0, 0, "Cabinet priorities · 24 V · 4 PoE cameras · 55 °C\n",
+                    legend_labels["Must-have"], "Must-have", "    ",
+                    legend_labels["Shortlist"], "Shortlist", "    ",
+                    legend_labels["Lookup"], "Lookup", legend_format,
+                )
+                first_column = 2
+                for priority, (label, attributes) in enumerate(COMPARISON_GROUPS, 1):
+                    last_column = first_column + len(attributes) - 1
+                    worksheet.merge_range(0, first_column, 0, last_column, f"{priority}. {label}",
+                                          group_formats[priority % len(group_formats)])
+                    first_column = last_column + 1
+                worksheet.write_row(header_row, 0, headers[:2], comparison_header)
+                for column, attribute in enumerate(headers[2:], 2):
+                    role = "Shortlist"
+                    if attribute in CABINET_MUST_HAVE:
+                        role = "Must-have"
+                    elif attribute in CABINET_LOOKUP:
+                        role = "Lookup"
+                    worksheet.write_string(header_row, column, attribute, priority_headers[role])
+            else:
+                worksheet.write_row(header_row, 0, headers, header_format)
+            worksheet.freeze_panes(header_row + 1, 2 if name == "Comparison" else 0)
+            worksheet.autofilter(header_row, 0, header_row + len(rows), len(headers) - 1)
             for column, width in enumerate(widths):
                 worksheet.set_column(column, column, width, wrap_format if column >= wrap_from else None)
             if len(headers) > len(widths):
-                worksheet.set_column(len(widths), len(headers) - 1, 26, wrap_format)
-            for row_number, row in enumerate(rows, 1):
+                worksheet.set_column(len(widths), len(headers) - 1, 21, wrap_format)
+            for row_index, row in enumerate(rows):
+                row_number = header_row + 1 + row_index
                 worksheet.write_row(row_number, 0, row)
+                if name == "Comparison" and pdf_folder:
+                    pdf = quote(pdf_link(pdf_folder, output_dir or path.parent, row[0]), safe="/:")
+                    for column, (key, value) in enumerate(zip(attribute_keys, row[2:]), 2):
+                        if not value:
+                            continue
+                        sources = comparison_sources[row_index][key]
+                        _, spec = sources[0]
+                        fragment = f"page={spec.page}"
+                        if spec.top is not None:
+                            fragment += f"&zoom=125,0,{max(0, round(spec.top) - 4)}"
+                        cells = ", ".join(f"F{source_row} (p. {source.page})" for source_row, source in sources)
+                        tip = f"All specs: {cells}"
+                        if len(tip) > 255:
+                            tip = tip[:252] + "..."
+                        worksheet.write_url(row_number, column, f"external:{pdf}#{fragment}",
+                                            wrap_format, string=value, tip=tip)
                 # "#" would be read as a position inside the file, so leave those as text.
                 if pdf_folder and "#" not in row[0]:
                     link = pdf_link(pdf_folder, output_dir or path.parent, row[0])
