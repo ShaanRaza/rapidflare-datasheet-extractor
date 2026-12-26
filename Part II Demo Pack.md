@@ -23,7 +23,7 @@ The example buyers are fictional. ChatGPT used the pinned workbook and the verif
 
 ## Captured ChatGPT runs
 
-The five original questions and answers appear verbatim below, followed by the three ChatGPT rerun answers. Review observations are grouped in the appendix.
+The five original questions and answers appear verbatim below, followed by the three ChatGPT rerun answers. Review observations are grouped in the appendix. The [latest buyer-side answers and review](https://github.com/ShaanRaza/rapidflare-datasheet-extractor/blob/main/ChatGPT%20query%20results.md#latest-answers-supplied-by-the-user) are in the run log.
 
 ### 1. Lookup
 

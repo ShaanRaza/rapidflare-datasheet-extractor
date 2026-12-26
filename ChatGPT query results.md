@@ -210,3 +210,92 @@ The benchmark result applies to the configuration tested.
 ### Rerun review
 
 Pass. The benchmark uses the supplied 30 FPS per stream across four streams, asks only for missing inputs, and gives no unrequested hardware assumption.
+
+## Latest answers supplied by the user
+
+These are the later answers the user pasted for the same three queries. The in-session reruns above remain in the log for comparison.
+
+### Query 3 · Captured answer
+
+**There is no confirmed match.** The closest candidate is the **Neousys NRU-120S, which is end-of-life (EOL)**, and its fanless configuration at 55 °C still needs verification.
+
+
+
+**Your must-haves:** a complete fanless Jetson system that accepts 24 V DC, directly powers four Ethernet cameras and is rated for 55 °C.
+
+| System and source                                                                                        | 24 V                | PoE ports (need 4)                | Fanless              | Max temperature                                     | Result                                        |
+| -------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------- | -------------------- | --------------------------------------------------- | --------------------------------------------- |
+| **NRU-120S (EOL)**<br>Neousys_NRU_120S_datasheet.pdf, pp. 1–2                                            | Yes, 8–35 V (p. 1)  | 4, 802.3at (p. 1)                 | "Fan/Fanless" (p. 1) | 70 °C, depends on power mode and peripherals (p. 1) | **Needs verification**; EOL (p. 2)            |
+| **EAC-2100**<br>Vecow_EAC_2100_datasheet.pdf, p. 1                                                       | Yes, 9–50 V         | **2** (4 Ethernet ports)          | Yes                  | 65 °C, depends on power mode                        | Falls short on PoE                            |
+| **reComputer Industrial J2012 (EOL)**<br>Seeed_Studio_reComputer_Industrial_J2012_datasheet.pdf, pp. 1–2 | Yes, 12–24 V (p. 1) | **1**, optional (p. 1)            | Yes (p. 1)           | 60 °C, requires airflow (p. 1)                      | Falls short on PoE; EOL (p. 2)                |
+| **Blox - MX1010-1**<br>AI_Blox_Blox_MX1010_1_datasheet.pdf, p. 1                                         | Yes, 12–24 V        | PoE, but only **1** Ethernet port | Yes                  | 60 °C                                               | Falls short on ports                          |
+| **AIB-MN33-S1**<br>Aetina_AIB_MN33_S1_datasheet.pdf, p. 1                                                | Yes, 12–24 V        | **2**                             | Not stated           | 80 °C, depends on power mode                        | Falls short on PoE; complete system not shown |
+
+The other 15 products don't qualify:
+
+- **11 Jetson modules:** these are not complete systems (p. 1 of each module's datasheet).
+- **Jetson Orin Nano Super Developer Kit:** it is rated to only 35 °C (NVIDIA_Jetson_Orin_Nano_Super_Developer_Kit_datasheet.pdf, p. 1).
+- **3 IGX products:** these are on the IGX platform, not Jetson (p. 1 of each NVIDIA_IGX datasheet).
+
+**Still to confirm for the NRU-120S (EOL)**
+
+- **Sales:** can it still be supplied, and is it sold as a complete system? The datasheet fields don't state the device type.
+- **Applications Engineering:** can the fanless configuration run at 55 °C with your power mode and peripherals? Can it power your four cameras at once? The total PoE budget is not stated, so send them each camera's power draw.
+
+**Would you consider an EOL system?** If not, none of these 20 products is a candidate for your requirements.
+
+### Query 4 · Captured answer
+
+**Evaluate the Jetson Orin Nano 8GB first, in standard mode.** It meets your requirements and, unlike the other match (TX2), isn't marked EOL.
+
+| Module and source                                                           | Memory | Standard power | Published performance                                              | Lifecycle                    |
+| --------------------------------------------------------------------------- | ------ | -------------- | ------------------------------------------------------------------ | ---------------------------- |
+| **Jetson Orin Nano 8GB**<br>NVIDIA_Jetson_Orin_Nano_8GB_datasheet.pdf, p. 1 | 8 GB   | 7–15 W         | 40 TOPS standard; 67 TOPS Super mode (basis not stated for either) | Not stated; check with Sales |
+| **Jetson TX2 (EOL)**<br>NVIDIA_Jetson_TX2_datasheet.pdf, p. 1               | 8 GB   | 7.5–15 W       | 0.666 FP32 TFLOPS                                                  | **EOL**                      |
+
+The Orin Nano's Super mode has a **7–25 W** range (same file, p. 1), so it goes over your 15 W limit.
+
+
+
+**Against your must-haves** (a module, at least 8 GB of memory, standard power range topping out at 15 W), these two are the only matches. Jetson Nano has only 4 GB (NVIDIA_Jetson_Nano_datasheet.pdf, p. 1), and the other modules have standard ranges above 15 W (p. 1 of each module's datasheet).
+
+
+
+The performance figures use different measures, so they don't rank the two. A benchmark of your own vision workload on both, at the same power limit, would be needed for that.
+
+
+
+**Still to confirm**
+
+- **Sales:** Orin Nano 8GB lifecycle status and availability.
+- **Applications Engineering:** performance and thermal behaviour in your prototype. Send them your model, camera pipeline, stream count, resolution, target FPS, and acceptable latency and frame drops.
+
+### Query 5 · Captured answer
+
+**No, I can't guarantee that.** The datasheets don't establish frame rates for your model, and the published TOPS or TFLOPS figures can't tell you whether it will reach 30 FPS. No hardware is decided yet.
+
+
+
+**Request a benchmark from Applications Engineering** with these criteria:
+
+| Criterion  | Requirement                                                                                  |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| Streams    | 4 cameras, running at the same time                                                          |
+| Frame rate | 30 FPS on **each** stream (120 frames per second in total)                                   |
+| Power      | Standard mode, range topping out at 15 W, if your earlier limit still applies                |
+| Memory     | At least 8 GB                                                                                |
+| Pipeline   | Your full chain: capture, decoding, preprocessing, inference and output                      |
+| Pass mark  | Your limits for latency and dropped frames, sustained at your expected operating temperature |
+
+**Still to confirm**
+
+- **You:** the defect-detection model and its precision, camera resolution, interface and video format, and acceptable latency and frame drops.
+- **Applications Engineering:** measured FPS, thermal behaviour and how the four cameras will connect. If they are PoE cameras, the carrier or system must be checked for port count and power budget.
+
+**What model and camera resolution are you planning to use?**
+
+### Review of the latest answers
+
+- **Query 3 · Pass on the result and candidate evidence.** The counts add up across all 20 products, the five named candidates and their page references match the pinned workbook, and the one EOL follow-up could change the shortlist. The group references to “each module's datasheet” and “each NVIDIA_IGX datasheet” still fall short of exact filename citations.
+- **Query 4 · Pass on the recommendation and mode distinction, with a wording caveat.** Both modules meeting the screen and all stated numbers match page 1 of their cited files. The table correctly leaves Orin Nano 8GB lifecycle unstated. “Isn't marked EOL” describes the missing label but can sound like a confirmed lifecycle advantage. Prefer “lifecycle not stated; confirm with Sales.”
+- **Query 5 · Pass on the evidence gap and carry-forward target.** It preserves four simultaneous streams and 30 FPS per stream without selecting hardware. The 15 W and 8 GB constraints belong to Query 4. Carry both forward only if this is the same prototype evaluation; for a standalone run, leave them out of the benchmark criteria.
