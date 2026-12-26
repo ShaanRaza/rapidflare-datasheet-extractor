@@ -90,7 +90,7 @@ Comparison puts the fields that drive a buying decision together so buyers can s
 
 ## Which information matters for the agent, and why
 
-I assumed the agent helps a buyer or sales engineer choose hardware for a factory vision system. I picked information by the question it answers.
+I chose the fields around a factory vision buyer who needs a complete fanless Jetson system for a 24 V cabinet, four directly powered Ethernet cameras, and operation at 55 °C.
 
 | Priority | Information | Why the agent needs it | Stated for (of 20) |
 | --- | --- | --- | --- |
@@ -105,6 +105,20 @@ I assumed the agent helps a buyer or sales engineer choose hardware for a factor
 Weight, certifications, shock, vibration, and CUDA core count stay in **All specs** for direct lookup.
 
 A blank cell means the catalog has no extracted value for that field. Five partner products have a blank Device Type. Deployment details such as cooling, power input, and port counts are documented for only a few products.
+
+### What the cabinet screen returned
+
+The 20 supplied datasheets establish **no confirmed match**. Neousys is the only product with four documented PoE ports. Its sheet leaves the required fanless configuration at 55 °C and the total PoE budget open.
+
+| Candidate | What the supplied datasheet establishes |
+| --- | --- |
+| Neousys NRU-120S | Four PoE ports and 8–35 V input. Cooling is listed as `Fan/Fanless` and the 70 °C maximum depends on power mode and installed peripherals. The sheet lists JetPack 4.4 and end-of-life status. `Neousys_NRU_120S_datasheet.pdf`, pp. 1–2. |
+| Vecow EAC-2100 | Fanless with 9–50 V input. It has four Ethernet ports, two PoE ports, and four GMSL camera inputs. The device falls short of four directly powered Ethernet cameras. `Vecow_EAC_2100_datasheet.pdf`, p. 1. |
+| Aetina AIB-MN33-S1 | Described as a carrier board plus Jetson platform, with 12–24 V input, 78 W maximum consumption, and two PoE ports. `Aetina_AIB_MN33_S1_datasheet.pdf`, p. 1. |
+| Seeed reComputer Industrial J2012 | Fanless with 12–24 V input and one optional PoE port. Its 60 °C maximum requires airflow. `Seeed_Studio_reComputer_Industrial_J2012_datasheet.pdf`, p. 1. |
+| AI Blox MX1010-1 | Fanless with 12–24 V input and one Ethernet port. The table indicates PoE support and leaves the PoE port count unstated. `AI_Blox_Blox_MX1010_1_datasheet.pdf`, p. 1. |
+
+The same distinctions matter when configuring a shortlist. Jetson Orin NX 16GB lists 100 TOPS with a 10–25 W power envelope and 157 TOPS in Super mode with a 10–40 W envelope. Its 105 °C junction limit applies to the module. Jetson AGX Thor T5000 also publishes FP4 TFLOPS, which has its own column. These ratings guide a shortlist. Application throughput requires a workload benchmark. `NVIDIA_Jetson_Orin_NX_16GB_datasheet.pdf`, p. 1. `NVIDIA_Jetson_AGX_Thor_T5000_datasheet.pdf`, p. 1.
 
 ## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
 
@@ -135,7 +149,7 @@ The focused Comparison has **237 populated cells out of 700** across its 35 spec
 Details worth keeping in view:
 
 - The Aetina AIB-MN33-S1 gives **31 rows on page 1 and 15 on page 2**, with **70 TOPS** (standard) and **117 TOPS** (Super mode) in separate columns.
-- The Vecow EAC-2100 has **four Ethernet ports but only two PoE ports**, which matters to a buyer powering four cameras.
-- The Neousys NRU-120S has four PoE ports, but its cooling and temperature conditions need checking before recommending it for a fanless cabinet.
+- Similar names can hide distinct SKUs. The IGX T5000 datasheet gives separate part numbers for IGX T5000 and Jetson T5000 on page 1. The product name and filename identify the catalog row.
+- Physical fit can require checking a second page. Vecow lists its dimensions and wall-mount and DIN-rail options on page 2.
 
 The final bundle passed **36 pytest tests**, including the real Aetina sample and a regression test for Comparison column selection and order. An independent pypdf check found all **466 exported rows** on their recorded pages. The 20 Summary rows and all All specs cells also matched the previous workbook.
