@@ -112,6 +112,12 @@ Weight, certifications, shock, vibration, and CUDA core count stay in **All spec
 
 A blank cell means the catalog has no extracted value for that field. Five partner products have a blank Device Type. Deployment details such as cooling, power input, and port counts are documented for only a few products.
 
+### How the LLM should use the workbook
+
+1. **Shortlist in Comparison.** Use the 35 selected attributes to screen the 20 products. Start with the buyer’s must-haves, then rank products that pass using the relevant shortlist fields. For the cabinet example, check device type and Jetson platform, 24 V input, cooling and temperature conditions, and the PoE port count, standard, and power budget. A blank or a conditional value that does not cover the requested setup leaves that requirement unverified. Surface it as a follow-up before calling the product a match.
+2. **Look up details in All specs.** Match the shortlisted product by product name and filename. Search all 77 distinct attributes for the buyer’s follow-up question, including details such as CUDA core count, storage, certifications, and vibration. If the catalog has no verified value for the question, say what is missing.
+3. **Cite the source for each spec.** Use the filename and physical PDF page from the exact All specs row that supports the claim. Keep the unit, performance mode, and operating conditions with the value. When Comparison includes a qualification from PDF prose, such as Seeed’s optional PoE, carry it into the answer and cite the page that states it.
+
 ### What the cabinet screen returned
 
 The 20 supplied datasheets establish **no confirmed match**. Neousys is the only product with four documented PoE ports. Its sheet leaves the required fanless configuration at 55 °C and the total PoE budget open.
