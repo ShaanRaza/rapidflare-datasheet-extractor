@@ -166,9 +166,6 @@ Details worth keeping in view:
 
 The final bundle passed **36 pytest tests**, including the real Aetina sample and a regression test for Comparison column selection and order. An independent pypdf check found all **466 exported rows** on their recorded pages. The 20 Summary rows and all All specs cells also matched the previous workbook.
 
-## Part II · ChatGPT demo
+## Demo Pack
 
-- [Demo setup and pinned catalog](demo/ChatGPT%20demo%20setup.md)
-- [Five-query run plan](demo/ChatGPT%20query%20run%20plan.md)
-- [Original answers, reruns, and review outcomes](demo/ChatGPT%20query%20results.md)
-- [Part II Demo Pack PDF](demo/Part%20II%20Demo%20Pack.pdf) and [editable Markdown](demo/Part%20II%20Demo%20Pack.md)
+The Sales Demo Pack is submitted separately. It includes the five recorded ChatGPT answers and links to the [generated Excel catalog](output/datasheets.xlsx).
