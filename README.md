@@ -165,3 +165,10 @@ Details worth keeping in view:
 - Physical fit can require checking a second page. Vecow lists its dimensions and wall-mount and DIN-rail options on page 2.
 
 The final bundle passed **36 pytest tests**, including the real Aetina sample and a regression test for Comparison column selection and order. An independent pypdf check found all **466 exported rows** on their recorded pages. The 20 Summary rows and all All specs cells also matched the previous workbook.
+
+## Part II · ChatGPT demo
+
+- [Demo setup and pinned catalog](ChatGPT%20demo%20setup.md)
+- [Five-query run plan](ChatGPT%20query%20run%20plan.md)
+- [Original answers, reruns, and review outcomes](ChatGPT%20query%20results.md)
+- [Part II Demo Pack PDF](Part%20II%20Demo%20Pack.pdf) and [editable Markdown](Part%20II%20Demo%20Pack.md)
