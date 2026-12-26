@@ -31,7 +31,7 @@ The real-sample test runs only when `SAMPLE_PDF` is set:
 SAMPLE_PDF=/path/to/Aetina_AIB_MN33_S1_datasheet.pdf pytest -q
 ```
 
-Expect **35 passed** with the sample set, or **34 passed and 1 skipped** without it.
+Expect **36 passed** with the sample set, or **35 passed and 1 skipped** without it.
 
 ## Workflow
 
@@ -65,6 +65,17 @@ I compared three ways of reading the 20 datasheets, with three runs of each:
 
 These timings cover reading only, not writing the output files, and were measured on a 2-core Linux machine, so other computers will differ. PDF parsing here is CPU-bound, and in standard Python the Global Interpreter Lock lets only one thread run Python code at a time, so threads did not help. Processes can run on separate cores, which is why the script uses them. Threads would suit work that mostly waits, such as downloading files or calling an API.
 
+### End-to-end runtime with the focused Comparison
+
+I alternated 16 timed runs per version after warming up both versions on the same Mac. Each timed command read the same 20 PDFs and wrote the Excel workbook and full-text report. Both versions extracted 466 specs.
+
+| Version | Comparison attributes | Median runtime | Middle 50% of runs |
+| --- | ---: | ---: | ---: |
+| Earlier | 77 | 0.415 s | 0.412–0.418 s |
+| Focused | 35 | 0.415 s | 0.413–0.417 s |
+
+The runtime difference was within normal run-to-run variation. The benchmark workbook shrank from 31,701 to 30,511 bytes, about 4%.
+
 ## What is the catalog format you designed, and why did you choose it?
 
 The catalog is one Excel file with three sheets, and each sheet answers a different question.
@@ -72,10 +83,10 @@ The catalog is one Excel file with three sheets, and each sheet answers a differ
 | Sheet | What it contains | Question it answers |
 | --- | --- | --- |
 | **Summary** | One row per PDF: row count, status and issues | Did the run work, and which files need checking? |
-| **All specs** | One row per spec: file, product, page, spec type, attribute and value | Where did this fact come from? |
-| **Comparison** | One row per product and one column per attribute | Which product suits the buyer? |
+| **All specs** | 466 source rows covering 77 distinct, case-insensitively counted attributes, with file, product, page, spec type and original value | Where did this fact come from? |
+| **Comparison** | 20 product rows and 37 columns: File name, Product name, and 35 selected attributes in buyer priority order | Which product suits the buyer? |
 
-I chose this so that a fact can be traced to its page and products can still be compared. Values stay as text, so the script does not change `8 GB` or `-25 °C`.
+Comparison puts the fields that drive a buying decision together so buyers can screen products without scrolling through lookup-only attributes. All specs retains the full source record. Values stay as text, including units, performance basis, operating modes, and conditions.
 
 ## Which information matters for the agent, and why
 
@@ -84,21 +95,22 @@ I assumed the agent helps a buyer or sales engineer choose hardware for a factor
 | Priority | Information | Why the agent needs it | Stated for (of 20) |
 | --- | --- | --- | --- |
 | 1 | Device type, platform, module family | A bare module and a ready-to-install system are different purchases | Platform and family: 20, device type: 15 |
-| 2 | AI performance, power mode, memory | Whether the models can run. Standard and Super mode TOPS must not be mixed | TOPS: 15, memory: 19 |
+| 2 | AI performance, performance basis, power mode, memory | Establish a compute shortlist with separate standard and Super mode ratings | Standard TOPS: 15, Super mode TOPS: 5, memory: 19 |
 | 3 | Camera connectivity: Ethernet ports, PoE ports and standard, PoE budget, MIPI, GMSL | Whether the cameras can be connected and powered | Ethernet ports: 5, PoE ports: 4 |
-| 4 | Operating temperature and its conditions, cooling, IP rating | Whether it will survive in the cabinet or on the factory floor | Temperature: 6, cooling: 4, IP rating: 2 |
-| 5 | Power input and power envelope | Whether the site's supply can run it | Input: 5, envelope: 14 |
-| 6 | Lifecycle status | The agent should not recommend an end-of-life product without saying so | 5 (3 of them EOL) |
+| 4 | System operating conditions, module thermal limits, cooling, IP rating | Screen the intended installation and check the separate thermal limits that apply to modules | System operating temperature: 6, cooling: 4, IP rating: 2 |
+| 5 | Power input, consumption, and power envelope | Check the DC supply voltage and the separate power requirements in watts | Input: 5, envelope: 14 |
+| 6 | SDK support and lifecycle status | Check software compatibility and whether the product is suitable for a new order | SDK: 3, lifecycle: 5 (3 EOL) |
+| 7 | Form factor, dimensions, mounting type | Check that the hardware fits in the enclosure and can be mounted as required | Form factor: 12, dimensions: 6, mounting: 3 |
 
-Weight, certifications, shock and vibration ratings and similar details stay in **All specs** for direct lookup, but they are not the first filters.
+Weight, certifications, shock, vibration, and CUDA core count stay in **All specs** for direct lookup.
 
-A missing value means "not stated", not "No". The agent should say it does not know. Deployment details are sparse: many of the 20 are modules or kits, and only a few datasheets state cooling, power input or port counts.
+A blank cell means the catalog has no extracted value for that field. Five partner products have a blank Device Type. Deployment details such as cooling, power input, and port counts are documented for only a few products.
 
 ## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
 
 **Where it fell short**
 
-- **Optional features:** the Seeed reComputer Industrial J2012 table says PoE `Yes`, but its description says `PoE opt` (optional). Specs come only from tables, so "optional" was lost. The order configuration should be confirmed before promising PoE.
+- **Optional features**. The Seeed reComputer Industrial J2012 table says PoE `Yes`, and the description on page 1 says `PoE opt`. Comparison shows `Yes (optional, p. 1)` and All specs retains `Yes` from the table. The qualification rule recognizes the supplied wording. Other wording may require source review.
 - **Device type:** 5 partner products (Aetina, AI Blox, Neousys, Seeed Studio and Vecow) do not state it in their tables.
 
 **What would break with a different layout**
@@ -108,9 +120,9 @@ A missing value means "not stated", not "No". The agent should say it does not k
 | Has tables without borders | The script may not find them |
 | Uses different or reordered columns | The table may be skipped |
 | Is a scanned image | There is no text to read without OCR |
-| Uses one name for two different specs | Both land in one column |
+| Uses one selected label for two different specs | The Comparison cell shows both values |
 
-For example (made-up values), `Max Temp` of `80 °C` under `Thermal` and `70 °C` under `Environmental` share one Comparison cell, showing both with spec type and page. The file is marked CHECK, and **All specs** keeps both rows.
+If two rows give different values for a selected attribute such as `Max Operating Temp (device)`, Comparison shows both values with their spec types and pages. The file is marked CHECK and All specs keeps both rows.
 
 **Where an LLM would have helped**
 
@@ -118,15 +130,7 @@ An LLM could map unfamiliar headings (`RAM` to `Memory`), spot words such as "op
 
 ## What did you notice when you reviewed your own catalog, and what would you change about how it is structured?
 
-The data is traceable, but the comparison is hard to read. These changes are ideas that I have not built yet.
-
-| What I noticed | What I would change |
-| --- | --- |
-| Only about 30% of the cells in 77 comparison columns are filled | Split by `Device Type`: modules and kits (15 products, 29 columns, 55% filled) and no stated type (5 products, 61 columns, 74% filled) |
-| Specs with the same name share a column | Name columns like `Thermal / Max Temp` |
-| Numbers are stored with units, so sorting and filtering are unreliable | Store `8` and `GB` separately |
-| A blank could be read as "No" | Write "Not stated" |
-| Columns follow the order found in the PDFs | Order them by buyer priority |
+The focused Comparison has **237 populated cells out of 700** across its 35 specification columns and 20 product rows. Separate module and system fields make the relevant limits easier to find. A future numeric filter could index values and units separately while retaining the source strings for citation.
 
 Details worth keeping in view:
 
@@ -134,4 +138,4 @@ Details worth keeping in view:
 - The Vecow EAC-2100 has **four Ethernet ports but only two PoE ports**, which matters to a buyer powering four cameras.
 - The Neousys NRU-120S has four PoE ports, but its cooling and temperature conditions need checking before recommending it for a fanless cabinet.
 
-The final bundle passed **35 pytest tests**, including the real Aetina sample. An independent pypdf check could locate all **466 exported rows** in the text of their recorded pages. That check verifies that exported text is present. Expected row counts and source spot checks help detect missing rows or a table included by mistake.
+The final bundle passed **36 pytest tests**, including the real Aetina sample and a regression test for Comparison column selection and order. An independent pypdf check found all **466 exported rows** on their recorded pages. The 20 Summary rows and all All specs cells also matched the previous workbook.

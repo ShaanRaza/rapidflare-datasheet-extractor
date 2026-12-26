@@ -16,6 +16,18 @@ import xlsxwriter
 
 
 TABLE_HEADER = ("spec type", "attribute", "value")
+COMPARISON_ATTRIBUTES = (
+    "Manufacturer", "Device Type", "Compute Platforms", "Compute Module Families", "Compute Modules",
+    "Memory", "Max AI Performance (TOPS)", "AI Performance Basis", "Max AI Performance, Super mode (TOPS)",
+    "Max FP4 AI Performance (TFLOPS)", "Max FP32 TFLOPS", "Max FP32 TFLOPS, Super mode",
+    "Ethernet Ports", "PoE", "PoE Port Count", "PoE Standard", "PoE Total Power Budget (W)",
+    "MIPI Camera Inputs", "GMSL Camera Inputs",
+    "Cooling", "Min Operating Temp (device)", "Max Operating Temp (device)", "Operating Temp Condition",
+    "IP Rating", "Module Max TTP Temperature", "Module Max Junction Temperature",
+    "Power Input", "Max Power Consumption", "Power Envelope", "Power Envelope, Super mode",
+    "SDK Support", "Lifecycle Status",
+    "Form Factor", "Dimensions", "Mounting Type",
+)
 EXCEL_TEXT_LIMIT = 32_767
 LONG_VALUE_NOTICE = "[Value exceeds Excel cell limit. See datasheets.txt for the full value.]"
 
@@ -309,10 +321,7 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
     with xlsxwriter.Workbook(path, options) as workbook:
         header_format = workbook.add_format({"bold": True, "bg_color": "#DCEAF6"})
         wrap_format = workbook.add_format({"text_wrap": True, "valign": "top"})
-        attributes = {}
-        for sheet in sheets:
-            for attribute in sheet.comparison:
-                attributes.setdefault(attribute.casefold(), attribute)
+        attribute_keys = tuple(attribute.casefold() for attribute in COMPARISON_ATTRIBUTES)
         all_rows = [
             (sheet.filename, sheet.product, spec.page, spec.spec_type, spec.attribute, excel_value(spec.value))
             for sheet in sheets for spec in sheet.specs
@@ -320,7 +329,13 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
         comparison_rows = []
         for sheet in sheets:
             values = {attribute.casefold(): excel_value(value) for attribute, value in sheet.comparison.items()}
-            comparison_rows.append((sheet.filename, sheet.product, *(values.get(key) for key in attributes)))
+            if values.get("poe", "").casefold() == "yes":
+                # shortcut: recognize the supplied wording; add patterns for other layouts after source review.
+                for page, text in sheet.pages:
+                    if re.search(r"\bPoE\s+opt(?:ional)?\b", text, re.IGNORECASE):
+                        values["poe"] += f" (optional, p. {page})"
+                        break
+            comparison_rows.append((sheet.filename, sheet.product, *(values.get(key) for key in attribute_keys)))
         summary_rows = [
             (sheet.filename, len(sheet.specs), "CHECK" if sheet.issues else "OK", "\n".join(sheet.issues))
             for sheet in sheets
@@ -329,7 +344,7 @@ def write_workbook(path, sheets, pdf_folder=None, output_dir=None):
             ("Summary", ("File name", "Row count", "Status", "Issues"), summary_rows, (53, 13, 13, 85), 3),
             ("All specs", ("File name", "Product name", "Page", "Spec type", "Attribute", "Value"),
              all_rows, (53, 36, 9, 18, 40, 72), 5),
-            ("Comparison", ("File name", "Product name", *attributes.values()), comparison_rows, (53, 36), 2),
+            ("Comparison", ("File name", "Product name", *COMPARISON_ATTRIBUTES), comparison_rows, (53, 36), 2),
         )
         for name, headers, rows, widths, wrap_from in tables:
             worksheet = workbook.add_worksheet(name)

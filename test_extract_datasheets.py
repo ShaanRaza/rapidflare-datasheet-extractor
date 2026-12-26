@@ -106,6 +106,44 @@ def test_empty_folder_is_an_error(tmp_path):
     assert run(tmp_path, tmp_path / "out").returncode == 2
 
 
+def test_comparison_exports_only_selected_columns_in_buyer_order(tmp_path):
+    sheet = ed.Datasheet("a.pdf", "A", [
+        ed.Spec(1, "Mechanical", "Weight", "164 g"),
+        ed.Spec(1, "I/O", "POE", "Yes"),
+        ed.Spec(2, "Performance", "Max AI Performance, Super mode (TOPS)", "117 TOPS"),
+        ed.Spec(2, "Performance", "Max AI Performance (TOPS)", "70 TOPS"),
+        ed.Spec(2, "Power", "Power Envelope, Super mode", "7–25 W"),
+    ], pages=[(1, "2x RJ45 (PoE opt)")])
+    ed.compare_specs(sheet)
+    path = tmp_path / "catalog.xlsx"
+    ed.write_workbook(path, [sheet])
+
+    book = openpyxl.load_workbook(path, read_only=True)
+    try:
+        headers, row = book["Comparison"].values
+        assert headers == (
+            "File name", "Product name", "Manufacturer", "Device Type", "Compute Platforms",
+            "Compute Module Families", "Compute Modules", "Memory", "Max AI Performance (TOPS)",
+            "AI Performance Basis", "Max AI Performance, Super mode (TOPS)", "Max FP4 AI Performance (TFLOPS)",
+            "Max FP32 TFLOPS", "Max FP32 TFLOPS, Super mode", "Ethernet Ports", "PoE", "PoE Port Count",
+            "PoE Standard", "PoE Total Power Budget (W)", "MIPI Camera Inputs", "GMSL Camera Inputs", "Cooling",
+            "Min Operating Temp (device)", "Max Operating Temp (device)", "Operating Temp Condition", "IP Rating",
+            "Module Max TTP Temperature", "Module Max Junction Temperature", "Power Input",
+            "Max Power Consumption", "Power Envelope", "Power Envelope, Super mode", "SDK Support",
+            "Lifecycle Status", "Form Factor", "Dimensions", "Mounting Type",
+        )
+        assert {label: value for label, value in zip(headers, row) if value is not None} == {
+            "File name": "a.pdf", "Product name": "A", "Max AI Performance (TOPS)": "70 TOPS",
+            "Max AI Performance, Super mode (TOPS)": "117 TOPS", "PoE": "Yes (optional, p. 1)",
+            "Power Envelope, Super mode": "7–25 W",
+        }
+        assert [(row[4], row[5]) for row in list(book["All specs"].values)[1:]] == [
+            (spec.attribute, spec.value) for spec in sheet.specs
+        ]
+    finally:
+        book.close()
+
+
 @pytest.mark.skipif(not os.getenv("SAMPLE_PDF"), reason="SAMPLE_PDF not set")
 def test_real_sample():
     sheet = ed.read_datasheet(Path(os.environ["SAMPLE_PDF"]))
