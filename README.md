@@ -4,7 +4,7 @@ This Python pipeline turns 20 NVIDIA and partner datasheets into a searchable Ex
 
 ## Run it
 
-Install Git and Python 3.10 or newer. The clone includes the source PDFs in `docs/datasheets/`.
+Requires Git and Python 3.10 or newer.
 
 ### macOS and Linux
 
@@ -16,7 +16,18 @@ python3 -m venv .venv
 ./.venv/bin/python extract_datasheets.py docs/datasheets --output-dir check-output
 ```
 
-### Windows PowerShell
+The result is saved to `check-output/datasheets.xlsx`.
+
+On macOS, open the workbook with:
+
+```sh
+open check-output/datasheets.xlsx
+```
+
+The committed workbook stays intact. Check the **Summary** sheet first for entries marked **CHECK**. You can pass another folder of PDFs in place of `docs/datasheets`.
+
+<details>
+<summary>Windows</summary>
 
 ```powershell
 git clone https://github.com/ShaanRaza/rapidflare-datasheet-extractor
@@ -26,13 +37,10 @@ py -3 -m venv .venv
 .\.venv\Scripts\python.exe extract_datasheets.py docs/datasheets --output-dir check-output
 ```
 
-You can pass any other folder of PDFs in place of `docs/datasheets`. The run writes `check-output/datasheets.xlsx` and `check-output/datasheets.txt`, so the committed `output/datasheets.xlsx` is preserved. Start with the **Summary** sheet and investigate each **CHECK** entry before using the corresponding values. The text report preserves page text outside the tables, including product descriptions, and holds any extracted values too long for Excel.
+</details>
 
-File names in the newly generated Excel catalog link to the source PDFs in `docs/datasheets/` when you use the commands above. The committed workbook's file links still point to the original `datasheets/` location.
-
-Each populated Comparison spec links to its PDF with the page and table-row position in the link. The hyperlink tooltip identifies the exact value cell in All specs. If multiple source rows contribute to one Comparison cell, the link opens the first and the tooltip lists the source cells. Excel and the PDF viewer must honor the PDF page and zoom parameters for the row jump to work.
-
-### Run the tests and source check
+<details>
+<summary>Run the tests</summary>
 
 Run these from the same clone after generating the workbook. Setting `SAMPLE_PDF` includes the real Aetina datasheet test.
 
@@ -55,6 +63,8 @@ Remove-Item Env:SAMPLE_PDF
 ```
 
 Expect **36 passed** with the sample set, or **35 passed and 1 skipped** without it.
+
+</details>
 
 ## Workflow
 
@@ -114,6 +124,8 @@ Comparison puts the fields that drive a buying decision together so buyers can s
 The numbered band at the top of Comparison shows the seven field groups in priority order. The field names and filters are on the next row. Both header rows and the product reference columns stay visible while scrolling.
 
 The cabinet legend marks amber **Must-have** fields for screening, blue **Shortlist** fields for comparing eligible products, and gray **Lookup** fields for specific follow-up questions. These roles apply to the 24 V, four-camera, 55 °C cabinet example. A blank must-have field needs verification before a product can qualify.
+
+Each populated Comparison spec links to its PDF with the page and table-row position in the link. The hyperlink tooltip identifies the exact value cell in All specs. If multiple source rows contribute to one Comparison cell, the link opens the first and the tooltip lists the source cells. Excel and the PDF viewer must honor the PDF page and zoom parameters for the row jump to work.
 
 ## Which information matters for the agent, and why
 
