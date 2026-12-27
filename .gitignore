@@ -4,3 +4,4 @@ __pycache__/
 *.pdf
 /output/datasheets.txt
 /review.csv
+/check-output/

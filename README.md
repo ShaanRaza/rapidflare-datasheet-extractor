@@ -4,33 +4,54 @@ This Python pipeline turns 20 NVIDIA and partner datasheets into a searchable Ex
 
 ## Run it
 
-Use Python 3.10 or newer. Put the supplied PDFs in a `datasheets/` folder in the repository root.
+Install Git and Python 3.10 or newer. The clone includes the source PDFs in `docs/datasheets/`.
+
+### macOS and Linux
 
 ```sh
+git clone https://github.com/ShaanRaza/rapidflare-datasheet-extractor
+cd rapidflare-datasheet-extractor
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements.txt
-python extract_datasheets.py datasheets
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python extract_datasheets.py docs/datasheets --output-dir check-output
 ```
 
-The run writes `output/datasheets.xlsx` and `output/datasheets.txt`. To choose another destination, pass `--output-dir /path/to/results`. Start with the **Summary** sheet and investigate each **CHECK** entry before using the corresponding values. The text report preserves page text outside the tables, including product descriptions, and holds any extracted values too long for Excel.
+### Windows PowerShell
 
-File names in the Excel catalog link to the source PDFs. The links work when the PDFs are in the `datasheets/` folder.
+```powershell
+git clone https://github.com/ShaanRaza/rapidflare-datasheet-extractor
+cd rapidflare-datasheet-extractor
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe extract_datasheets.py docs/datasheets --output-dir check-output
+```
+
+You can pass any other folder of PDFs in place of `docs/datasheets`. The run writes `check-output/datasheets.xlsx` and `check-output/datasheets.txt`, so the committed `output/datasheets.xlsx` is preserved. Start with the **Summary** sheet and investigate each **CHECK** entry before using the corresponding values. The text report preserves page text outside the tables, including product descriptions, and holds any extracted values too long for Excel.
+
+File names in the newly generated Excel catalog link to the source PDFs in `docs/datasheets/` when you use the commands above. The committed workbook's file links still point to the original `datasheets/` location.
 
 Each populated Comparison spec links to its PDF with the page and table-row position in the link. The hyperlink tooltip identifies the exact value cell in All specs. If multiple source rows contribute to one Comparison cell, the link opens the first and the tooltip lists the source cells. Excel and the PDF viewer must honor the PDF page and zoom parameters for the row jump to work.
 
 ### Run the tests and source check
 
+Run these from the same clone after generating the workbook. Setting `SAMPLE_PDF` includes the real Aetina datasheet test.
+
+**macOS and Linux**
+
 ```sh
-python -m pip install pytest openpyxl pypdf reportlab pillow
-pytest -q
-python tests/check.py datasheets output/datasheets.xlsx
+./.venv/bin/python -m pip install pytest openpyxl pypdf reportlab pillow
+SAMPLE_PDF=docs/datasheets/Aetina_AIB_MN33_S1_datasheet.pdf ./.venv/bin/python -m pytest -q
+./.venv/bin/python tests/check.py docs/datasheets check-output/datasheets.xlsx
 ```
 
-The real-sample test runs only when `SAMPLE_PDF` is set:
+**Windows PowerShell**
 
-```sh
-SAMPLE_PDF=/path/to/Aetina_AIB_MN33_S1_datasheet.pdf pytest -q
+```powershell
+.\.venv\Scripts\python.exe -m pip install pytest openpyxl pypdf reportlab pillow
+$env:SAMPLE_PDF = 'docs/datasheets/Aetina_AIB_MN33_S1_datasheet.pdf'
+.\.venv\Scripts\python.exe -m pytest -q
+Remove-Item Env:SAMPLE_PDF
+.\.venv\Scripts\python.exe tests/check.py docs/datasheets check-output/datasheets.xlsx
 ```
 
 Expect **36 passed** with the sample set, or **35 passed and 1 skipped** without it.
