@@ -132,14 +132,12 @@ The 20 supplied datasheets establish **no confirmed match**. Neousys is the only
 
 The same distinctions matter when configuring a shortlist. Jetson Orin NX 16GB lists 100 TOPS with a 10–25 W power envelope and 157 TOPS in Super mode with a 10–40 W envelope. Its 105 °C junction limit applies to the module. Jetson AGX Thor T5000 also publishes FP4 TFLOPS, which has its own column. These ratings guide a shortlist. Application throughput requires a workload benchmark. `NVIDIA_Jetson_Orin_NX_16GB_datasheet.pdf`, p. 1. `NVIDIA_Jetson_AGX_Thor_T5000_datasheet.pdf`, p. 1.
 
-## Where did your extraction fall short, what would break if the datasheets came in a different layout, and where would an LLM have helped?
-
-**Where it fell short**
+## Where did the extraction fall short?
 
 - **Optional features**. The Seeed reComputer Industrial J2012 table says PoE `Yes`, and the description on page 1 says `PoE opt`. Comparison shows `Yes (optional, p. 1)` and All specs retains `Yes` from the table. The qualification rule recognizes the supplied wording. Other wording may require source review.
 - **Device type:** 5 partner products (Aetina, AI Blox, Neousys, Seeed Studio and Vecow) do not state it in their tables.
 
-**What would break with a different layout**
+## What would break with a different datasheet layout?
 
 | If a new datasheet... | Then... |
 | --- | --- |
@@ -150,7 +148,7 @@ The same distinctions matter when configuring a shortlist. Jetson Orin NX 16GB l
 
 If two rows give different values for a selected attribute such as `Max Operating Temp (device)`, Comparison shows both values with their spec types and pages. The file is marked CHECK and All specs keeps both rows.
 
-**Where an LLM would have helped**
+## Where would an LLM have helped?
 
 An LLM could map unfamiliar headings (`RAM` to `Memory`), spot words such as "optional" in a description and suggest a missing device type, quoting the sentence it relied on. For example, the Aetina description calls it a carrier board plus Jetson Orin NX platform. It would only suggest: a person checks each suggestion against the PDF, then the manufacturer's page or an engineer. The Neousys NRU-120S description only lists test references, so it could not settle that product's type.
 
